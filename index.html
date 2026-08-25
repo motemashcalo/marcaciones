@@ -4,329 +4,182 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Consulta de Marcaciones</title>
+    <!-- Librería para exportar a Excel -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #f4f4f4;
-            padding: 20px;
-        }
-        .container {
-            max-width: 900px;
-            margin: 0 auto;
-            background-color: white;
-            padding: 30px;
-            border-radius: 8px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-        }
-        h1 {
-            text-align: center;
-            color: #333;
-            margin-bottom: 30px;
-        }
-        .form-group {
-            margin-bottom: 20px;
-        }
-        label {
-            display: block;
-            margin-bottom: 8px;
-            font-weight: bold;
-            color: #555;
-        }
-        input[type="text"],
-        input[type="date"] {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            font-size: 14px;
-        }
-        .date-range {
-            display: flex;
-            gap: 20px;
-        }
-        .date-range .form-group {
-            flex: 1;
-        }
-        button {
-            background-color: #4CAF50;
-            color: white;
-            padding: 12px 24px;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 16px;
-            margin-right: 10px;
-            margin-top: 10px;
-        }
-        button:hover {
-            background-color: #45a049;
-        }
-        button#exportBtn {
-            background-color: #2196F3;
-        }
-        button#exportBtn:hover {
-            background-color: #1976D2;
-        }
-        button:disabled {
-            background-color: #cccccc;
-            cursor: not-allowed;
-        }
-        .buttons {
-            margin-top: 20px;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 30px;
-        }
-        th, td {
-            border: 1px solid #ddd;
-            padding: 12px;
-            text-align: left;
-        }
-        th {
-            background-color: #4CAF50;
-            color: white;
-        }
-        tr:nth-child(even) {
-            background-color: #f9f9f9;
-        }
-        tr:hover {
-            background-color: #f1f1f1;
-        }
-        .no-results {
-            text-align: center;
-            padding: 20px;
-            color: #666;
-            font-style: italic;
-        }
-        .file-input-container {
-            margin-bottom: 20px;
-            padding: 15px;
-            background-color: #e8f5e9;
-            border-radius: 4px;
-            border: 2px dashed #4CAF50;
-        }
-        .file-input-container label {
-            margin-bottom: 10px;
-        }
-        input[type="file"] {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-        }
-        #fileName {
-            margin-top: 10px;
-            font-style: italic;
-            color: #666;
-        }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f4f9; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: #333; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input[type="text"], input[type="date"] { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        .row { display: flex; gap: 15px; }
+        .col { flex: 1; }
+        button { width: 100%; padding: 12px; background-color: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; margin-top: 10px; }
+        button:hover { background-color: #218838; }
+        button.export { background-color: #007bff; margin-top: 20px; }
+        button.export:hover { background-color: #0069d9; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+        th { background-color: #f8f9fa; color: #333; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        #mensaje { margin-top: 15px; text-align: center; color: #dc3545; }
+        #resultado { display: none; }
     </style>
 </head>
 <body>
-    <div class="container">
-        <h1>Consulta de Marcaciones</h1>
-        
-        <div class="file-input-container">
-            <label for="csvFile">Seleccionar archivo CSV (20252026.csv):</label>
-            <input type="file" id="csvFile" accept=".csv">
-            <div id="fileName"></div>
-        </div>
 
-        <div class="form-group">
-            <label for="codigo">Código del Empleado:</label>
-            <input type="text" id="codigo" placeholder="Ej: EMP001">
-        </div>
+<div class="container">
+    <h2>Consulta de Marcaciones</h2>
+    
+    <div class="form-group">
+        <label for="codigo">Código del Empleado:</label>
+        <input type="text" id="codigo" placeholder="Ej: 1001">
+    </div>
 
-        <div class="date-range">
-            <div class="form-group">
-                <label for="fechaInicio">Fecha Inicio:</label>
-                <input type="date" id="fechaInicio">
-            </div>
-            <div class="form-group">
-                <label for="fechaFin">Fecha Fin:</label>
-                <input type="date" id="fechaFin">
-            </div>
+    <div class="row">
+        <div class="col form-group">
+            <label for="fechaInicio">Fecha Inicio:</label>
+            <input type="date" id="fechaInicio">
         </div>
-
-        <div class="buttons">
-            <button onclick="consultarMarcaciones()">Consultar</button>
-            <button id="exportBtn" onclick="exportarExcel()" disabled>Exportar a Excel</button>
-        </div>
-
-        <div id="resultado">
-            <table id="tablaResultados" style="display: none;">
-                <thead>
-                    <tr>
-                        <th>CÓDIGO</th>
-                        <th>DÍA</th>
-                        <th>FECHA MARCACIÓN</th>
-                        <th>HORA</th>
-                    </tr>
-                </thead>
-                <tbody id="tablaBody">
-                </tbody>
-            </table>
-            <div id="noResults" class="no-results" style="display: none;">
-                No se encontraron registros con los criterios especificados.
-            </div>
+        <div class="col form-group">
+            <label for="fechaFin">Fecha Fin:</label>
+            <input type="date" id="fechaFin">
         </div>
     </div>
 
-    <script>
-        let datosMarcaciones = [];
-        let resultadosFiltrados = [];
+    <button onclick="consultarMarcaciones()">Consultar</button>
+    <div id="mensaje"></div>
 
-        // Manejar la carga del archivo CSV
-        document.getElementById('csvFile').addEventListener('change', function(e) {
-            const file = e.target.files[0];
-            if (file) {
-                document.getElementById('fileName').textContent = 'Archivo cargado: ' + file.name;
-                const reader = new FileReader();
-                reader.onload = function(event) {
-                    const content = event.target.result;
-                    procesarCSV(content);
-                };
-                reader.readAsText(file, 'UTF-8');
-            }
-        });
+    <div id="resultado">
+        <h3>Resultados</h3>
+        <table id="tablaDatos">
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Día</th>
+                    <th>Fecha Marcación</th>
+                    <th>Hora</th>
+                </tr>
+            </thead>
+            <tbody id="cuerpoTabla"></tbody>
+        </table>
+        <button class="export" onclick="exportarExcel()">Exportar a Excel (.xlsx)</button>
+    </div>
+</div>
 
-        function procesarCSV(content) {
-            const lines = content.split('\n');
-            datosMarcaciones = [];
+<script>
+    // Nombre del archivo CSV a cargar automáticamente
+    const ARCHIVO_CSV = '20252026.csv';
+    let datosGlobales = [];
+
+    // Función para cargar el CSV al iniciar
+    async function cargarCSV() {
+        try {
+            const respuesta = await fetch(ARCHIVO_CSV);
+            if (!respuesta.ok) throw new Error("No se pudo cargar el archivo CSV. Asegúrate de usar un servidor local.");
             
-            // Saltar el encabezado (primera línea)
-            for (let i = 1; i < lines.length; i++) {
-                const line = lines[i].trim();
-                if (line) {
-                    const columns = line.split(';');
-                    if (columns.length >= 4) {
-                        datosMarcaciones.push({
-                            codigo: columns[0].trim(),
-                            dia: columns[1].trim(),
-                            fechaMarcacion: columns[2].trim(),
-                            hora: columns[3].trim()
-                        });
+            const texto = await respuesta.text();
+            procesarCSV(texto);
+        } catch (error) {
+            document.getElementById('mensaje').textContent = "Error: " + error.message;
+            console.error(error);
+        }
+    }
+
+    function procesarCSV(texto) {
+        // Dividir por líneas y filtrar vacías
+        const lineas = texto.split(/\r?\n/).filter(linea => linea.trim() !== '');
+        
+        // Ignorar encabezado (índice 0) y procesar datos
+        // Se asume que el formato es: CODIGO;DIA;FECHA_MARCACION;HORA
+        for (let i = 1; i < lineas.length; i++) {
+            const columnas = lineas[i].split(';');
+            if (columnas.length >= 4) {
+                datosGlobales.push({
+                    codigo: columnas[0].trim(),
+                    dia: columnas[1].trim(),
+                    fecha: columnas[2].trim(), // Formato esperado DD/MM/YYYY o similar
+                    hora: columnas[3].trim()
+                });
+            }
+        }
+        console.log("Datos cargados:", datosGlobales.length);
+    }
+
+    function consultarMarcaciones() {
+        const codigoInput = document.getElementById('codigo').value.trim();
+        const fechaInicio = document.getElementById('fechaInicio').value;
+        const fechaFin = document.getElementById('fechaFin').value;
+        const mensajeDiv = document.getElementById('mensaje');
+        const cuerpoTabla = document.getElementById('cuerpoTabla');
+        const resultadoDiv = document.getElementById('resultado');
+
+        if (!codigoInput) {
+            mensajeDiv.textContent = "Por favor ingrese un código.";
+            resultadoDiv.style.display = 'none';
+            return;
+        }
+
+        // Filtrar datos
+        const resultados = datosGlobales.filter(item => {
+            // Filtro por código (búsqueda exacta)
+            if (item.codigo !== codigoInput) return false;
+
+            // Filtro por fechas
+            if (fechaInicio && fechaFin) {
+                // Convertir fecha del item (asumiendo DD/MM/YYYY) a formato comparable YYYY-MM-DD
+                const partesFecha = item.fecha.split('/');
+                if (partesFecha.length === 3) {
+                    const fechaItemObj = new Date(`${partesFecha[2]}-${partesFecha[1]}-${partesFecha[0]}`);
+                    const fechaInicioObj = new Date(fechaInicio);
+                    const fechaFinObj = new Date(fechaFin);
+                    
+                    // Ajuste de zona horaria simple para comparación de fechas
+                    fechaInicioObj.setHours(0,0,0,0);
+                    fechaFinObj.setHours(23,59,59,999);
+                    
+                    if (fechaItemObj < fechaInicioObj || fechaItemObj > fechaFinObj) {
+                        return false;
                     }
                 }
             }
-            
-            alert('Se cargaron ' + datosMarcaciones.length + ' registros del archivo CSV.');
-        }
+            return true;
+        });
 
-        function consultarMarcaciones() {
-            const codigoInput = document.getElementById('codigo').value.trim().toUpperCase();
-            const fechaInicio = document.getElementById('fechaInicio').value;
-            const fechaFin = document.getElementById('fechaFin').value;
-
-            if (!codigoInput) {
-                alert('Por favor ingrese un código de empleado.');
-                return;
-            }
-
-            if (!fechaInicio || !fechaFin) {
-                alert('Por favor ingrese el rango de fechas.');
-                return;
-            }
-
-            const fechaInicioObj = new Date(fechaInicio);
-            const fechaFinObj = new Date(fechaFin);
-            
-            // Ajustar fecha fin para incluir todo el día
-            fechaFinObj.setHours(23, 59, 59, 999);
-
-            resultadosFiltrados = datosMarcaciones.filter(function(registro) {
-                const coincideCodigo = registro.codigo.toUpperCase() === codigoInput;
-                const fechaRegistro = new Date(registro.fechaMarcacion);
-                const coincideFecha = fechaRegistro >= fechaInicioObj && fechaRegistro <= fechaFinObj;
-                
-                return coincideCodigo && coincideFecha;
+        // Renderizar tabla
+        cuerpoTabla.innerHTML = '';
+        if (resultados.length === 0) {
+            mensajeDiv.textContent = "No se encontraron registros con esos criterios.";
+            resultadoDiv.style.display = 'none';
+        } else {
+            mensajeDiv.textContent = "";
+            resultados.forEach(reg => {
+                const fila = `<tr>
+                    <td>${reg.codigo}</td>
+                    <td>${reg.dia}</td>
+                    <td>${reg.fecha}</td>
+                    <td>${reg.hora}</td>
+                </tr>`;
+                cuerpoTabla.innerHTML += fila;
             });
-
-            mostrarResultados();
+            resultadoDiv.style.display = 'block';
         }
+    }
 
-        function mostrarResultados() {
-            const tabla = document.getElementById('tablaResultados');
-            const tablaBody = document.getElementById('tablaBody');
-            const noResults = document.getElementById('noResults');
-            const exportBtn = document.getElementById('exportBtn');
+    function exportarExcel() {
+        // Obtener solo las filas visibles en la tabla o los datos filtrados
+        const tabla = document.getElementById('tablaDatos');
+        const wb = XLSX.utils.table_to_book(tabla, {sheet: "Marcaciones"});
+        
+        // Generar nombre de archivo con fecha actual
+        const fecha = new Date().toISOString().slice(0,10);
+        XLSX.writeFile(wb, `Reporte_Marcaciones_${fecha}.xlsx`);
+    }
 
-            tablaBody.innerHTML = '';
+    // Cargar datos al iniciar la página
+    window.onload = cargarCSV;
+</script>
 
-            if (resultadosFiltrados.length === 0) {
-                tabla.style.display = 'none';
-                noResults.style.display = 'block';
-                exportBtn.disabled = true;
-            } else {
-                resultadosFiltrados.forEach(function(registro) {
-                    const row = document.createElement('tr');
-                    row.innerHTML = 
-                        '<td>' + registro.codigo + '</td>' +
-                        '<td>' + registro.dia + '</td>' +
-                        '<td>' + registro.fechaMarcacion + '</td>' +
-                        '<td>' + registro.hora + '</td>';
-                    tablaBody.appendChild(row);
-                });
-
-                tabla.style.display = 'table';
-                noResults.style.display = 'none';
-                exportBtn.disabled = false;
-            }
-        }
-
-        function exportarExcel() {
-            if (resultadosFiltrados.length === 0) {
-                alert('No hay datos para exportar.');
-                return;
-            }
-
-            // Preparar datos para Excel
-            const datosParaExcel = resultadosFiltrados.map(function(registro) {
-                return {
-                    'CÓDIGO': registro.codigo,
-                    'DÍA': registro.dia,
-                    'FECHA MARCACIÓN': registro.fechaMarcacion,
-                    'HORA': registro.hora
-                };
-            });
-
-            // Crear workbook y worksheet
-            const wb = XLSX.utils.book_new();
-            const ws = XLSX.utils.json_to_sheet(datosParaExcel);
-
-            // Ajustar el ancho de las columnas
-            const wscols = [
-                {wch: 15}, // CÓDIGO
-                {wch: 15}, // DÍA
-                {wch: 20}, // FECHA MARCACIÓN
-                {wch: 15}  // HORA
-            ];
-            ws['!cols'] = wscols;
-
-            // Agregar worksheet al workbook
-            XLSX.utils.book_append_sheet(wb, ws, 'Marcaciones');
-
-            // Generar nombre de archivo con fecha actual
-            const fechaActual = new Date();
-            const nombreArchivo = 'marcaciones_' + 
-                fechaActual.getFullYear() + 
-                ('0' + (fechaActual.getMonth() + 1)).slice(-2) + 
-                ('0' + fechaActual.getDate()).slice(-2) + 
-                '_' + 
-                ('0' + fechaActual.getHours()).slice(-2) + 
-                ('0' + fechaActual.getMinutes()).slice(-2) + 
-                '.xlsx';
-
-            // Descargar archivo
-            XLSX.writeFile(wb, nombreArchivo);
-        }
-    </script>
 </body>
 </html>
