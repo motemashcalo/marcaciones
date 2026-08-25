@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consulta de Marcaciones</title>
+    <!-- Librería para exportar a Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f4f9; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: #333; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input[type="text"], input[type="date"] { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        .row { display: flex; gap: 15px; }
+        .col { flex: 1; }
+        button { width: 100%; padding: 12px; background-color: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; margin-top: 10px; }
+        button:hover { background-color: #218838; }
+        button.export { background-color: #007bff; margin-top: 20px; }
+        button.export:hover { background-color: #0069d9; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+        th { background-color: #f8f9fa; color: #333; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        #mensaje { margin-top: 15px; text-align: center; color: #dc3545; }
+        #resultado { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Consulta de Marcaciones</h2>
+    
+    <div class="form-group">
+        <label for="codigo">Código del Empleado:</label>
+        <input type="text" id="codigo" placeholder="Ej: 1001">
+    </div>
+
+    <div class="row">
+        <div class="col form-group">
+            <label for="fechaInicio">Fecha Inicio:</label>
+            <input type="date" id="fechaInicio">
+        </div>
+        <div class="col form-group">
+            <label for="fechaFin">Fecha Fin:</label>
+            <input type="date" id="fechaFin">
+        </div>
+    </div>
+
+    <button onclick="consultarMarcaciones()">Consultar</button>
+    <div id="mensaje"></div>
+
+    <div id="resultado">
+        <h3>Resultados</h3>
+        <table id="tablaDatos">
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Día</th>
+                    <th>Fecha Marcación</th>
+                    <th>Hora</th>
+                </tr>
+            </thead>
+            <tbody id="cuerpoTabla"></tbody>
+        </table>
+        <button class="export" onclick="exportarExcel()">Exportar a Excel (.xlsx)</button>
+    </div>
+</div>
+
+<script>
+    // Nombre del archivo CSV a cargar automáticamente
+    const ARCHIVO_CSV = '20252026.csv';
+    let datosGlobales = [];
+
+    // Función para cargar el CSV al iniciar
+    async function cargarCSV() {
+        try {
+            const respuesta = await fetch(ARCHIVO_CSV);
+            if (!respuesta.ok) throw new Error("No se pudo cargar el archivo CSV. Asegúrate de usar un servidor local.");
+            
+            const texto = await respuesta.text();
+            procesarCSV(texto);
+        } catch (error) {
+            document.getElementById('mensaje').textContent = "Error: " + error.message;
+            console.error(error);
+        }
+    }
+
+    function procesarCSV(texto) {
+        // Dividir por líneas y filtrar vacías
+        const lineas = texto.split(/\r?\n/).filter(linea => linea.trim() !== '');
+        
+        // Ignorar encabezado (índice 0) y procesar datos
+        // Se asume que el formato es: CODIGO;DIA;FECHA_MARCACION;HORA
+        for (let i = 1; i < lineas.length; i++) {
+            const columnas = lineas[i].split(';');
+            if (columnas.length >= 4) {
+                datosGlobales.push({
+                    codigo: columnas[0].trim(),
+                    dia: columnas[1].trim(),
+                    fecha: columnas[2].trim(), // Formato esperado DD/MM/YYYY o similar
+                    hora: columnas[3].trim()
+                });
+            }
+        }
+        console.log("Datos cargados:", datosGlobales.length);
+    }
+
+    function consultarMarcaciones() {
+        const codigoInput = document.getElementById('codigo').value.trim();
+        const fechaInicio = document.getElementById('fechaInicio').value;
+        const fechaFin = document.getElementById('fechaFin').value;
+        const mensajeDiv = document.getElementById('mensaje');
+        const cuerpoTabla = document.getElementById('cuerpoTabla');
+        const resultadoDiv = document.getElementById('resultado');
+
+        if (!codigoInput) {
+            mensajeDiv.textContent = "Por favor ingrese un código.";
+            resultadoDiv.style.display = 'none';
+            return;
+        }
+
+        // Filtrar datos
+        const resultados = datosGlobales.filter(item => {
+            // Filtro por código (búsqueda exacta)
+            if (item.codigo !== codigoInput) return false;
+
+            // Filtro por fechas
+            if (fechaInicio && fechaFin) {
+                // Convertir fecha del item (asumiendo DD/MM/YYYY) a formato comparable YYYY-MM-DD
+                const partesFecha = item.fecha.split('/');
+                if (partesFecha.length === 3) {
+                    const fechaItemObj = new Date(`${partesFecha[2]}-${partesFecha[1]}-${partesFecha[0]}`);
+                    const fechaInicioObj = new Date(fechaInicio);
+                    const fechaFinObj = new Date(fechaFin);
+                    
+                    // Ajuste de zona horaria simple para comparación de fechas
+                    fechaInicioObj.setHours(0,0,0,0);
+                    fechaFinObj.setHours(23,59,59,999);
+                    
+                    if (fechaItemObj < fechaInicioObj || fechaItemObj > fechaFinObj) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        });
+
+        // Renderizar tabla
+        cuerpoTabla.innerHTML = '';
+        if (resultados.length === 0) {
+            mensajeDiv.textContent = "No se encontraron registros con esos criterios.";
+            resultadoDiv.style.display = 'none';
+        } else {
+            mensajeDiv.textContent = "";
+            resultados.forEach(reg => {
+                const fila = `<tr>
+                    <td>${reg.codigo}</td>
+                    <td>${reg.dia}</td>
+                    <td>${reg.fecha}</td>
+                    <td>${reg.hora}</td>
+                </tr>`;
+                cuerpoTabla.innerHTML += fila;
+            });
+            resultadoDiv.style.display = 'block';
+        }
+    }
+
+    function exportarExcel() {
+        // Obtener solo las filas visibles en la tabla o los datos filtrados
+        const tabla = document.getElementById('tablaDatos');
+        const wb = XLSX.utils.table_to_book(tabla, {sheet: "Marcaciones"});
+        
+        // Generar nombre de archivo con fecha actual
+        const fecha = new Date().toISOString().slice(0,10);
+        XLSX.writeFile(wb, `Reporte_Marcaciones_${fecha}.xlsx`);
+    }
+
+    // Cargar datos al iniciar la página
+    window.onload = cargarCSV;
+</script>
+
+</body>
+</html>
